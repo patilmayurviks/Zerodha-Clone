@@ -223,6 +223,3 @@ https://www.linkedin.com/in/mayur-patil-37436b326/
 
 ---
 
-# ⭐ Support
-
-If you like this project, don't forget to ⭐ star the repository.
