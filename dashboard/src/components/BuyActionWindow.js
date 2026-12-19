@@ -1,29 +1,77 @@
-import React, { useState } from "react";
-import { Link } from "react-router-dom";
 
+import React, { useState, useContext } from "react";
+import { Link } from "react-router-dom";
 import axios from "axios";
 
 import GeneralContext from "./GeneralContext";
-
 import "./BuyActionWindow.css";
 
 const BuyActionWindow = ({ uid }) => {
+  const { closeBuyWindow } = useContext(GeneralContext);
+
   const [stockQuantity, setStockQuantity] = useState(1);
-  const [stockPrice, setStockPrice] = useState(0.0);
+  const [stockPrice, setStockPrice] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  const handleBuyClick = () => {
-    axios.post("https://zerodha-clone-2-p3wc.onrender.com/newOrder", {
-      name: uid,
-      qty: stockQuantity,
-      price: stockPrice,
-      mode: "BUY",
-    });
+  const handleBuyClick = async () => {
+    setError("");
 
-    GeneralContext.closeBuyWindow();
+    const quantity = Number(stockQuantity);
+    const price = Number(stockPrice);
+
+    if (!Number.isInteger(quantity) || quantity <= 0) {
+      setError("Please enter a valid quantity.");
+      return;
+    }
+
+    if (!Number.isFinite(price) || price <= 0) {
+      setError("Please enter a valid stock price.");
+      return;
+    }
+
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+      setError("Authentication required. Please log in again.");
+      return;
+    }
+
+    try {
+      setLoading(true);
+
+      const response = await axios.post(
+        "https://zerodha-clone-2-p3wc.onrender.com/newOrder",
+        {
+          name: uid,
+          qty: quantity,
+          price: price,
+          mode: "BUY",
+        },
+        {
+          headers: {
+            Authorization: token,
+          },
+        }
+      );
+
+      console.log("Buy order response:", response.data);
+      closeBuyWindow();
+      alert("Buy order placed successfully!");
+    } catch (err) {
+      console.error("Buy order error:", err);
+
+      setError(
+        err.response?.data?.message ||
+        "Unable to place buy order. Please try again."
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleCancelClick = () => {
-    GeneralContext.closeBuyWindow();
+    closeBuyWindow();
   };
 
   return (
@@ -36,16 +84,20 @@ const BuyActionWindow = ({ uid }) => {
               type="number"
               name="qty"
               id="qty"
+              min="1"
+              step="1"
               onChange={(e) => setStockQuantity(e.target.value)}
               value={stockQuantity}
             />
           </fieldset>
+
           <fieldset>
             <legend>Price</legend>
             <input
               type="number"
               name="price"
               id="price"
+              min="0.01"
               step="0.05"
               onChange={(e) => setStockPrice(e.target.value)}
               value={stockPrice}
@@ -54,13 +106,35 @@ const BuyActionWindow = ({ uid }) => {
         </div>
       </div>
 
+      {error && (
+        <p style={{ color: "red", margin: "10px 0" }}>
+          {error}
+        </p>
+      )}
+
       <div className="buttons">
         <span>Margin required ₹140.65</span>
+
         <div>
-          <Link className="btn btn-blue" onClick={handleBuyClick}>
-            Buy
+          <Link
+            to="#"
+            className="btn btn-blue"
+            onClick={(e) => {
+              e.preventDefault();
+              if (!loading) handleBuyClick();
+            }}
+          >
+            {loading ? "Processing..." : "Buy"}
           </Link>
-          <Link to="" className="btn btn-grey" onClick={handleCancelClick}>
+
+          <Link
+            to="#"
+            className="btn btn-grey"
+            onClick={(e) => {
+              e.preventDefault();
+              handleCancelClick();
+            }}
+          >
             Cancel
           </Link>
         </div>
@@ -70,3 +144,4 @@ const BuyActionWindow = ({ uid }) => {
 };
 
 export default BuyActionWindow;
+
